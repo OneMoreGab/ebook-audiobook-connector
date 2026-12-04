@@ -1,0 +1,87 @@
+# readme-kit spec · colours from audiobook_connector/app/reader.html :root
+# primary = --accent #00694B (buttons, highlight bar), accent = --amber #B07A00 (index.html)
+name: audiobook-connector
+kicker: Read-along for books you own · runs on your machine
+glyph: "Aa"
+tagline: Read a book while its audiobook plays. Tap any sentence to hear the narrator read it.
+tags: [EPUB · PDF · MOBI · AZW3, whisper word timings, sentence highlight, e-ink theme, no runtime dependencies]
+colors:
+  primary: "#00694B"
+  accent: "#B07A00"
+
+architecture:
+  title: Book text on screen, audio as the clock
+  columns:
+    - title: You supply
+      arrow: read by
+      items:
+        - {name: book file, note: ".epub, .pdf, .mobi, .azw3: the words you will read"}
+        - {name: audio files, note: "One file per chapter: .mp3, .m4b, .flac …", highlight: true}
+        - {name: book.json, note: "Optional: title, author, series, narrator"}
+    - title: Build
+      arrow: writes
+      items:
+        - {name: formats.py, note: "Book file to paragraphs, chapters from the audio names"}
+        - {name: transcribe.py, note: "whisper: every spoken word with a time, cached forever"}
+        - {name: align.py, note: "Phrases found exactly once on both sides become anchors", highlight: true}
+    - title: Library
+      arrow: served by
+      items:
+        - {name: data.json, note: "The book's own text plus start and end times. No transcript.", highlight: true}
+        - {name: cover + audio links, note: "Audio is linked, not copied"}
+    - title: Read
+      items:
+        - {name: server.py, note: "Your Wi-Fi, one bookmark per device, no sign-in", highlight: true}
+        - {name: package.py, note: "A folder: double-click index.html, no install"}
+        - {name: auth.py, note: "Optional Google sign-in through Cloudflare Access"}
+  caption: Every word on the page comes from the book file. whisper's transcript is only a ruler for timings, and it is thrown away afterwards.
+
+flow:
+  title: One book, start to finish
+  steps:
+    - {title: Drop in, text: "Book file and its audio in books/<name>/."}
+    - {title: Check, text: "Does the text parse? A DRM stub or bad OCR stops here."}
+    - {title: Transcribe, text: "whisper writes every spoken word with its time."}
+    - {title: Anchor, text: "Phrases that occur once in the book and once in the audio."}
+    - {title: Time it, text: "Each paragraph and sentence between anchors gets a time."}
+    - {title: Build, text: "data.json + cover + audio links in library/."}
+    - {title: Read, text: "Tap a sentence; the narrator starts there."}
+
+stats:
+  title: What is inside, and what the demo run did
+  tiles:
+    - {value: "0", label: "runtime dependencies: the core is Python's standard library"}
+    - {value: "5", label: "book formats: epub, pdf, mobi, azw, azw3"}
+    - {value: "9", label: "audio formats, from mp3 to m4b and flac"}
+    - {value: "874/880", label: "demo words aligned to the audio"}
+  bars_title: "Demo library: seconds of audio, and seconds whisper took (large-v3-turbo, Apple Silicon)"
+  unit: " s"
+  bars:
+    - {label: "Pride and Prejudice · audio", value: 101}
+    - {label: "Pride and Prejudice · whisper", value: 17, highlight: true}
+    - {label: "Moby-Dick · audio", value: 91}
+    - {label: "Moby-Dick · whisper", value: 14, highlight: true}
+    - {label: "Alice in Wonderland · audio", value: 81}
+    - {label: "Alice in Wonderland · whisper", value: 11, highlight: true}
+  source: "Run 2026-12-05 on the demo library: public-domain openings read by the macOS voice. Times from the build log; formats from formats.py and transcribe.py."
+
+terminal:
+  title: Build a demo book, cross-check it, serve it (columns - paragraphs, median, mean, ≥90%, <55%)
+  lines:
+    - "$ python -m audiobook_connector build pride-and-prejudice"
+    - "book:    pride-and-prejudice.epub"
+    - "audio:   1 file(s)"
+    - "title:   Pride and Prejudice  (19 paragraphs)"
+    - "  backend: mlx (mlx-community/whisper-large-v3-turbo), 1 file(s) to transcribe"
+    - "  done     Chapter 01 - Chapter I.mp3: 343 words in 17s"
+    - "aligned: 19/19 paragraphs (100%, 15 exact), 13 sentences"
+    - "         343/343 words (100%)  …"
+    - "built:   …/library/pride-and-prejudice"
+    - "$ python scripts/verify-text.py"
+    - "alice-s-adventures-in-wonderland       3    1.000   0.903    66.7%       0"
+    - "moby-dick-or-the-whale             2    0.981   0.981   100.0%       0"
+    - "pride-and-prejudice               10    1.000   0.985   100.0%       0"
+    - "$ python -m audiobook_connector serve --port 8799"
+    - "3 book(s): alice-s-adventures-in-wonderland, moby-dick-or-the-whale, pride-and-prejudice"
+    - "  local:  http://localhost:8799"
+    - "  auth:   none — LAN mode"
